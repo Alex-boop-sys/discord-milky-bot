@@ -53,7 +53,8 @@ HELP_TEXT = (
     "`root# ver` — версия программы\n"
     "`root# log` — последние 10 строк лога\n"
     "`root# ban ид [срок] [причина]` — игнорировать человека (срок: `24`, `24ч`, `7д`; без срока — бессрочно)\n"
-    "`root# unban ид` — снова отвечать человеку\n    "`root# forget ид` — удалить историю переписки игрока\n"
+    "`root# unban ид` — снова отвечать человеку\n"
+    "`root# forget ид` — удалить историю переписки игрока\n"
     "`root# bans` — список игнорируемых\n"
     "`root# servers` — серверы, где есть Милки\n"
     "`root# status` — состояние бота\n"
@@ -89,7 +90,11 @@ USAGE = {
         "`root# unban ид`\n"
         "Например: `root# unban 123456789012345678`"
     ),
-    "forget": (\n        "`root# forget ид`\\n"\n        "Например: `root# forget 123456789012345678`"\n    ),\n    "say": (
+    "forget": (
+        "`root# forget ид`\n"
+        "Например: `root# forget 123456789012345678`"
+    ),
+    "say": (
         "`root# say [ид_сервера] ид_канала текст`\n"
         "Например: `root# say 123456789012345678 Всем привет!`"
     ),
@@ -235,7 +240,8 @@ class AdminCommands:
             "ver": self._cmd_ver,
             "log": self._cmd_log,
             "ban": self._cmd_ban,
-            "unban": self._cmd_unban,\n            "forget": self._cmd_forget,
+            "unban": self._cmd_unban,
+            "forget": self._cmd_forget,
             "bans": self._cmd_bans,
             "servers": self._cmd_servers,
             "status": self._cmd_status,
@@ -378,7 +384,20 @@ class AdminCommands:
         log.info(f"root# unban от {message.author.id}: {user_id} ({nickname})")
         return OK_MARK
 
-    async def _cmd_forget(self, message, args, client):\n        """Удаляет только историю диалога пользователя, не затрагивая статистику и персону."""\n        parsed = split_user(args)\n        if parsed is None or parsed[1]:\n            raise UsageError\n\n        user_id = parsed[0]\n        if not history.clear_history(user_id):\n            raise AdminError(f"у пользователя {user_id} нет сохранённой истории")\n\n        log.info(f"root# forget от {message.author.id}: история пользователя {user_id} удалена")\n        return OK_MARK\n\n    async def _cmd_bans(self, message, args, client):
+    async def _cmd_forget(self, message, args, client):
+        """Удаляет только историю диалога пользователя, не затрагивая статистику и персону."""
+        parsed = split_user(args)
+        if parsed is None or parsed[1]:
+            raise UsageError
+
+        user_id = parsed[0]
+        if not history.clear_history(user_id):
+            raise AdminError(f"у пользователя {user_id} нет сохранённой истории")
+
+        log.info(f"root# forget от {message.author.id}: история пользователя {user_id} удалена")
+        return OK_MARK
+
+    async def _cmd_bans(self, message, args, client):
         items = ignore_list.active()
         if not items:
             text = "Список игнорируемых пуст."
