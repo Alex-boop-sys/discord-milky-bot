@@ -73,12 +73,41 @@ def test_ver_help_and_unknown_command(world):
         assert marks(message) == []
 
 
+def test_root_forget_deletes_user_history_and_marks_success(world, monkeypatch):
+    cleared = []
+    monkeypatch.setattr(admin_module.history, "clear_history", lambda user_id: cleared.append(user_id) or True)
+
+    _, message = run(f"root# forget {OWNER}", world)
+
+    assert cleared == [OWNER]
+    assert marks(message) == ["✅"]
+    assert replied(message) == []
+
+
+def test_root_forget_fails_when_user_has_no_history(world, monkeypatch):
+    monkeypatch.setattr(admin_module.history, "clear_history", lambda user_id: False)
+
+    _, message = run(f"root# forget {OWNER}", world)
+
+    assert marks(message) == ["❌"]
+    assert replied(message) == []
+
+
+@pytest.mark.parametrize("command", ["forget", "forget 123", f"forget {OWNER} лишнее"])
+def test_root_forget_requires_one_discord_user_id(world, command):
+    _, message = run(f"root# {command}", world)
+
+    assert replied(message)[0].startswith("Неверный формат")
+    assert USAGE["forget"] in replied(message)[0]
+    assert marks(message) == ["❌"]
+
+
 def test_help_describes_every_command():
     for command in ("ver", "log", "ban", "unban", "bans", "servers", "status", "ai",
-                    "inspect", "sniff", "say", "reply", "reaction", "del", "help"):
+                    "inspect", "sniff", "say", "reply", "reaction", "del", "forget", "help"):
         assert f"root# {command}" in HELP_TEXT
     # Подсказка о формате есть у всех команд, которые принимают параметры.
-    assert set(USAGE) == {"ban", "unban", "inspect", "sniff", "say", "reply", "reaction", "del"}
+    assert set(USAGE) == {"ban", "unban", "forget", "inspect", "sniff", "say", "reply", "reaction", "del"}
     assert "`root# sniff" in HELP_TEXT and "[отключена]" in HELP_TEXT
 
 
