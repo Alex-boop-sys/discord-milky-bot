@@ -87,7 +87,7 @@ def test_root_forget_deletes_user_history_and_marks_success(world, monkeypatch):
 def test_root_forget_fails_when_user_has_no_history(world, monkeypatch):
     monkeypatch.setattr(admin_module.history, "clear_history", lambda user_id: False)
 
-    _, message = run(f"root# forget {OWNER}", world)
+    _, message = run(f"root# forget {M2}", world)
 
     assert marks(message) == ["❌"]
     assert replied(message) == []
