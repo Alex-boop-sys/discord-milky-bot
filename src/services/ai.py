@@ -113,15 +113,15 @@ class Api:
                         return None
                     if response.status != 200:
                         body = (await response.text())[:200]
-                        provider_log.warning(
-                            f"{model}: HTTP {response.status}: {body}"
-                        )
+                        provider_log.warning(f"{model}: HTTP {response.status}: {body}")
                         return None
 
                     data = await response.json()
                     if not data.get("success"):
                         errors = data.get("errors") or []
-                        detail = errors[0].get("message", "unknown") if errors else "unknown"
+                        detail = (
+                            errors[0].get("message", "unknown") if errors else "unknown"
+                        )
                         provider_log.warning(f"{model}: ошибка API: {detail}")
                         return None
 
@@ -195,7 +195,7 @@ class Api:
         headers = {
             "Authorization": f"Bearer {env.openrouter_api_key}",
             "HTTP-Referer": "https://github.com",
-            "X-Title": "Expie Bot",
+            "X-Title": "Milky Bot",
             "Content-Type": "application/json",
         }
         payload = {
@@ -216,9 +216,7 @@ class Api:
                 ) as response:
                     if response.status != 200:
                         body = (await response.text())[:200]
-                        provider_log.warning(
-                            f"{model}: HTTP {response.status}: {body}"
-                        )
+                        provider_log.warning(f"{model}: HTTP {response.status}: {body}")
                         return None
 
                     data = await response.json()
@@ -272,15 +270,15 @@ class Api:
                         return None
                     if response.status != 200:
                         body = (await response.text())[:200]
-                        provider_log.warning(
-                            f"{model}: HTTP {response.status}: {body}"
-                        )
+                        provider_log.warning(f"{model}: HTTP {response.status}: {body}")
                         return None
 
                     data = await response.json()
                     choices = data.get("choices") or []
                     if not choices:
-                        provider_log.warning(f"{model}: API вернул пустой список choices")
+                        provider_log.warning(
+                            f"{model}: API вернул пустой список choices"
+                        )
                         return None
 
                     content = (choices[0].get("message") or {}).get("content")
@@ -420,7 +418,7 @@ class Api:
                     if result in dicts.get("censor_phrases"):
                         result = dicts.get_random("censor_replies")
                         log.getChild("FILTER").info(
-                            "Цензурная заглушка заменена на реплику Экспи"
+                            "Цензурная заглушка заменена на реплику Милки"
                         )
                     result = self.trim_text(result)
 

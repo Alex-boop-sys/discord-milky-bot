@@ -45,25 +45,32 @@ class ImageGeneration:
             try:
                 async with aiohttp.ClientSession() as session:
                     image_data, error = await download_image(
-                        session, image_url, utils.get_size_limit(message.guild), timeout=60
+                        session,
+                        image_url,
+                        utils.get_size_limit(message.guild),
+                        timeout=60,
                     )
                     if error:
                         await message.reply(dicts.get("error_response"))
                         return
 
                     file = discord.File(
-                        fp=io.BytesIO(image_data), filename="expie_generated.png"
+                        fp=io.BytesIO(image_data), filename="milky_generated.png"
                     )
                     display_prompt = (
                         prompt if len(prompt) < 300 else f"{prompt[:300]}..."
                     )
                     await message.reply(
-                        content=dicts.get("image_generation_success").format(display_prompt=display_prompt),
+                        content=dicts.get("image_generation_success").format(
+                            display_prompt=display_prompt
+                        ),
                         file=file,
                     )
             except Exception as e:
                 log.exception("Ошибка при генерации изображения")
-                await message.reply(dicts.get("error_response_details").format(details=str(e)[:200]))
+                await message.reply(
+                    dicts.get("error_response_details").format(details=str(e)[:200])
+                )
 
     @staticmethod
     async def fetch_image(session, url, timeout=20, max_bytes=8 * 1024 * 1024):
@@ -95,7 +102,9 @@ class ImageGeneration:
         try:
             async with aiohttp.ClientSession() as session:
                 image_data, error = await self.fetch_image(
-                    session, image_url, timeout=60,
+                    session,
+                    image_url,
+                    timeout=60,
                     max_bytes=utils.get_size_limit(interaction.guild),
                 )
                 if error:
@@ -103,11 +112,13 @@ class ImageGeneration:
                     return
 
                 file = discord.File(
-                    fp=io.BytesIO(image_data), filename="expie_generated.png"
+                    fp=io.BytesIO(image_data), filename="milky_generated.png"
                 )
                 display_prompt = prompt if len(prompt) < 300 else f"{prompt[:300]}..."
                 await interaction.followup.send(
-                    content=dicts.get("image_generation_success").format(display_prompt=display_prompt),
+                    content=dicts.get("image_generation_success").format(
+                        display_prompt=display_prompt
+                    ),
                     file=file,
                 )
         except Exception as e:

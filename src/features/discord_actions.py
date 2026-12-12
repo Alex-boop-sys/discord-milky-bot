@@ -89,7 +89,7 @@ class Defs:
         try:
             encoded = urllib.parse.quote(tags_clean)
             url = f"https://furbooru.org/api/v1/json/search/images?q={encoded}&per_page=50"
-            headers = {"User-Agent": "ExpieDiscordBot/1.0 (by Discord user)"}
+            headers = {"User-Agent": "MilkyDiscordBot/1.0 (by Discord user)"}
 
             async with aiohttp.ClientSession() as session:
                 async with session.get(

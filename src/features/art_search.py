@@ -106,7 +106,7 @@ class ArtSearch:
         async with aiohttp.ClientSession() as session:
             try:
                 url = f"https://e621.net/posts.json?tags={tags}&limit=50"
-                headers = {"User-Agent": "ExpieDiscordBot/1.0 (by Discord user)"}
+                headers = {"User-Agent": "MilkyDiscordBot/1.0 (by Discord user)"}
 
                 async with session.get(
                     url, headers=headers, timeout=aiohttp.ClientTimeout(total=20)
@@ -183,7 +183,7 @@ class ArtSearch:
                             ext = get_file_extension(image_url)
 
                             file = discord.File(
-                                fp=io.BytesIO(image_data), filename=f"expie_art.{ext}"
+                                fp=io.BytesIO(image_data), filename=f"milky_art.{ext}"
                             )
                             await message.reply(
                                 content=dicts.get("img_found"),
@@ -259,7 +259,7 @@ class ArtSearch:
 
         try:
             url = f"https://e621.net/posts.json?tags={tags}&limit=75"
-            headers = {"User-Agent": "ExpieDiscordBot/1.0 (by Discord user)"}
+            headers = {"User-Agent": "MilkyDiscordBot/1.0 (by Discord user)"}
 
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -347,7 +347,7 @@ class ArtSearch:
 
                             ext = self.get_file_extension(image_url)
                             file = discord.File(
-                                fp=io.BytesIO(image_data), filename=f"expie_art.{ext}"
+                                fp=io.BytesIO(image_data), filename=f"milky_art.{ext}"
                             )
                             await interaction.followup.send(
                                 content=dicts.get("img_found"),

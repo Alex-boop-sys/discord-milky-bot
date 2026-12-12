@@ -18,30 +18,35 @@ def register_slash_commands():
 
     # Команды и соответствующие текстовые триггеры включаются одним переключателем.
     if FEATURES["slash_commands"]["ask"]:
-        @bot.tree.command(name="спросить", description="Отправить вопрос Экспи")
-        @app_commands.describe(request="Ваш вопрос для Экспи")
+
+        @bot.tree.command(name="спросить", description="Отправить вопрос Милки")
+        @app_commands.describe(request="Ваш вопрос для Милки")
         async def ask(interaction: discord.Interaction, request: str):
             await defs.ask(interaction, request)
 
     if FEATURES["slash_commands"]["art"]:
+
         @bot.tree.command(name="арт", description="Найти арт на e621")
         @app_commands.describe(query="Теги для поиска (опционально)")
         async def cmd_art(interaction: discord.Interaction, query: str = None):
             await defs.art(interaction, query)
 
     if FEATURES["slash_commands"]["gen"]:
+
         @bot.tree.command(name="ген", description="Сгенерировать картинку с Экспи")
         @app_commands.describe(prompt="Описание того, что нарисовать")
         async def cmd_generate(interaction: discord.Interaction, prompt: str = None):
             await defs.generate(interaction, prompt)
 
     if FEATURES["slash_commands"]["fur"]:
+
         @bot.tree.command(name="фурь", description="Найти SFW арты на Furbooru")
         @app_commands.describe(query="Теги для поиска (на английском)")
         async def cmd_fur(interaction: discord.Interaction, query: str = None):
             await defs.fur(interaction, query)
 
     if FEATURES["slash_commands"]["ship"]:
+
         @bot.tree.command(
             name="шип", description="Выбрать случайную пару из онлайн-пользователей"
         )
@@ -49,12 +54,16 @@ def register_slash_commands():
             await defs.pair(interaction)
 
     if FEATURES["slash_commands"]["hug"]:
+
         @bot.tree.command(name="обнять", description="Обнять кого-то")
         @app_commands.describe(member="Кого обнять (опционально)")
-        async def cmd_hug(interaction: discord.Interaction, member: discord.User = None):
+        async def cmd_hug(
+            interaction: discord.Interaction, member: discord.User = None
+        ):
             await defs.hug(interaction, member)
 
     if FEATURES["slash_commands"]["stats"]:
+
         @bot.tree.command(name="стат", description="Статистика бесед")
         @app_commands.guild_only()
         async def cmd_stats(interaction: discord.Interaction):
@@ -62,7 +71,10 @@ def register_slash_commands():
 
     # Экономика отключается целиком: команды, магазин и обработка наград за бампы.
     if FEATURES["economy"]:
-        @bot.tree.command(name="баланс", description="Показать количество Геофруктов 🫐")
+
+        @bot.tree.command(
+            name="баланс", description="Показать количество Геофруктов 🫐"
+        )
         @app_commands.guild_only()
         async def cmd_balance(interaction: discord.Interaction):
             from src.features.economy import economy
