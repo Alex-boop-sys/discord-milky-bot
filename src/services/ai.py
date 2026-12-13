@@ -420,7 +420,8 @@ class Api:
                         log.getChild("FILTER").info(
                             "Цензурная заглушка заменена на реплику Милки"
                         )
-                    result = self.trim_text(result)
+                    # временное отключение обрезки текста trim_text
+                    # result = self.trim_text(result)
 
                     return self._save_response(user_id, result)
 
