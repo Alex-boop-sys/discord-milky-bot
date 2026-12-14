@@ -299,15 +299,13 @@ class GeoFruitShopView(discord.ui.View):
         user_name = interaction.user.display_name
         request = (
             f"Пользователь {user_name} (Discord: <@{interaction.user.id}>) "
-            "угостил тебя вкуснейшим Геофруктом. Подробно и живо опиши, как ты "
+            "угостил тебя вкуснейшим Геофруктом. Кратко но живописно опиши, как ты "
             "берёшь его своими лапками, с аппетитом откусываешь и ешь, а затем "
             "искренне благодаришь пользователя. Пиши от лица Милки, в его характере. "
             "Ответ — готовая реплика, без пояснений."
         )
 
-        fallback = (
-            dicts.get("shop_treat_fallback").format(user_name=user_name)
-        )
+        fallback = dicts.get("shop_treat_fallback").format(user_name=user_name)
 
         try:
             response = await asyncio.wait_for(
