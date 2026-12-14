@@ -1,6 +1,7 @@
 # src/services/ai.py
 
 import asyncio
+import json
 import time
 from collections import namedtuple
 
@@ -13,6 +14,76 @@ from src.utils.json_parser import dicts
 from src.utils.logger import log
 
 glog = log.getChild("GROQ")
+
+
+def _log_response_metadata(provider_log, model, data, response):
+    """Пишет диагностические метаданные API, не записывая содержимое ответа."""
+    metadata = {"http_status": response.status}
+
+    # Идентификаторы запроса и лимиты полезны при разборе проблем на стороне API.
+    header_names = (
+        "x-request-id",
+        "request-id",
+        "cf-ray",
+        "x-ratelimit-remaining-requests",
+        "x-ratelimit-limit-requests",
+        "retry-after",
+    )
+    headers = {
+        name: response.headers[name]
+        for name in header_names
+        if name in response.headers
+    }
+    if headers:
+        metadata["headers"] = headers
+
+    if isinstance(data, dict):
+        for key in (
+            "id",
+            "model",
+            "created",
+            "system_fingerprint",
+            "service_tier",
+            "usage",
+            "prompt_tokens",
+            "completion_tokens",
+            "total_tokens",
+        ):
+            if key in data:
+                metadata[key] = data[key]
+
+        choices = data.get("choices")
+        if isinstance(choices, list):
+            metadata["choices"] = [
+                {
+                    key: choice[key]
+                    for key in ("index", "finish_reason")
+                    if key in choice
+                }
+                for choice in choices
+                if isinstance(choice, dict)
+            ]
+
+        # Cloudflare использует собственную оболочку result вместо choices.
+        result = data.get("result")
+        if isinstance(result, dict):
+            metadata["result_fields"] = [
+                key for key in result if key != "response"
+            ]
+            for key in ("usage", "timings"):
+                if key in result:
+                    metadata[f"result_{key}"] = result[key]
+
+        if "success" in data:
+            metadata["success"] = data["success"]
+
+    provider_log.info(
+        "%s: метаданные ответа API: %s",
+        model,
+        json.dumps(metadata, ensure_ascii=False, separators=(",", ":"), default=str),
+    )
+
+
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
@@ -117,6 +188,7 @@ class Api:
                         return None
 
                     data = await response.json()
+                    _log_response_metadata(provider_log, model, data, response)
                     if not data.get("success"):
                         errors = data.get("errors") or []
                         detail = (
@@ -173,6 +245,7 @@ class Api:
                     return None
 
                 data = await response.json()
+                _log_response_metadata(glog, model, data, response)
                 return data["choices"][0]["message"]["content"]
         except asyncio.TimeoutError:
             glog.warning(f"{model}: таймаут ожидания ответа")
@@ -220,6 +293,7 @@ class Api:
                         return None
 
                     data = await response.json()
+                    _log_response_metadata(provider_log, model, data, response)
                     return data["choices"][0]["message"]["content"]
         except asyncio.TimeoutError:
             provider_log.warning(f"{model}: таймаут ожидания ответа")
@@ -274,6 +348,7 @@ class Api:
                         return None
 
                     data = await response.json()
+                    _log_response_metadata(provider_log, model, data, response)
                     choices = data.get("choices") or []
                     if not choices:
                         provider_log.warning(
