@@ -226,6 +226,16 @@ class Api:
             "max_tokens": var.max_tokens,
             "top_p": var.top_p,
         }
+
+        # Groq: у Qwen 3.8 reasoning можно полностью отключить.
+        if model.startswith("qwen/qwen3.8"):
+            payload["reasoning_effort"] = "none"
+        # GPT-OSS не поддерживает полное отключение reasoning:
+        # используем минимальный уровень и не возвращаем отдельное поле reasoning.
+        elif model.startswith(("openai/gpt-oss-120b", "openai/gpt-oss-20b")):
+            payload["reasoning_effort"] = "low"
+            payload["include_reasoning"] = False
+
         glog.info(f"Запрос модели {model}")
 
         try:
