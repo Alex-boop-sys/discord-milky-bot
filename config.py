@@ -229,7 +229,7 @@ class Var:
 
         # настройки ответов нейронок
         self.temperature = 0.85
-        self.max_tokens = 320
+        self.max_tokens = 380
         self.top_p = 0.9
 
         # объём картинки в дискорд, завиясщие от текущего буста
