@@ -2,11 +2,15 @@
 
 import re
 import sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from config import paths, var
 from src.utils.logger import log
 
 logger = log.getChild("LOREBOOK")
+
+TIMEZONE = ZoneInfo("Europe/Minsk")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS lore_entries (
@@ -51,6 +55,49 @@ INITIAL_ENTRIES = (
         ),
         "priority": 50,
     },
+    {
+        "title": "Текущая дата и время",
+        "triggers": (
+            "дата", "даты", "дату", "датой",
+            "время", "времени", "сейчас", "сегодня", "сегодняшний день",
+            "текущая дата", "текущие дата и время", "какое число",
+            "какой сегодня день", "какой день недели",
+            "текущий год", "год", "года", "году", "лет",
+            "месяц", "месяца", "месяце", "месяцев",
+            "час", "часа", "часов", "часу",
+            "минута", "минуты", "минут", "минуту",
+            "секунда", "секунды", "секунд",
+        ),
+        "content": "",
+        "priority": 50,
+        "entry_type": "dynamic",
+        "provider": "current_datetime",
+    },
+)
+
+WEEKDAYS_RU = (
+    "понедельник",
+    "вторник",
+    "среда",
+    "четверг",
+    "пятница",
+    "суббота",
+    "воскресенье",
+)
+
+MONTHS_RU = (
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря",
 )
 
 
@@ -64,7 +111,7 @@ def _trigger_position(text: str, trigger: str):
     if not text or not trigger:
         return None
     match = re.search(
-        rf"(?<!\w){re.escape(trigger)}(?!\w)",
+        rf"(?<!\\w){re.escape(trigger)}(?!\\w)",
         text,
         flags=re.IGNORECASE,
     )
@@ -73,6 +120,27 @@ def _trigger_position(text: str, trigger: str):
 
 def _contains_trigger(text: str, trigger: str) -> bool:
     return _trigger_position(text, trigger) is not None
+
+
+def _current_datetime_context(now: datetime | None = None) -> str:
+    """Формирует актуальные дату и время по часовому поясу Минска."""
+    if now is None:
+        now = datetime.now(TIMEZONE)
+    else:
+        if now.tzinfo is None:
+            raise ValueError("Для тестового времени необходимо указать часовой пояс.")
+        now = now.astimezone(TIMEZONE)
+
+    weekday = WEEKDAYS_RU[now.weekday()]
+    month = MONTHS_RU[now.month - 1]
+
+    return (
+        "Актуальные дата и время (часовой пояс Europe/Minsk):\\n"
+        f"Дата: {now.day} {month} {now.year} года.\\n"
+        f"День недели: {weekday}.\\n"
+        f"Время: {now:%H:%M:%S}.\\n"
+        f"Часовой пояс: Europe/Minsk (UTC{now:%z})."
+    )
 
 
 class LorebookService:
@@ -97,10 +165,18 @@ class LorebookService:
                 continue
             cursor = self.conn.execute(
                 """
-                INSERT INTO lore_entries (title, content, priority, entry_type)
-                VALUES (?, ?, ?, 'static')
+                INSERT INTO lore_entries (
+                    title, content, priority, entry_type, provider
+                )
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (entry["title"], entry["content"], entry["priority"]),
+                (
+                    entry["title"],
+                    entry["content"],
+                    entry["priority"],
+                    entry.get("entry_type", "static"),
+                    entry.get("provider"),
+                ),
             )
             entry_id = cursor.lastrowid
             for trigger in entry["triggers"]:
@@ -112,6 +188,23 @@ class LorebookService:
                     """,
                     (entry_id, trigger, normalized),
                 )
+
+    def _resolve_content(self, entry_type, provider, content):
+        """Возвращает статическое содержимое или вызывает известный динамический источник."""
+        if entry_type == "static":
+            return content
+
+        if entry_type == "dynamic":
+            if provider == "current_datetime":
+                return _current_datetime_context()
+
+            logger.warning(
+                "Неизвестный динамический источник Lorebook: %r", provider
+            )
+            return None
+
+        logger.warning("Неизвестный тип записи Lorebook: %r", entry_type)
+        return None
 
     def build_context(
         self,
@@ -137,7 +230,7 @@ class LorebookService:
 
         entries = self.conn.execute(
             """
-            SELECT e.id, e.title, e.content, e.priority,
+            SELECT e.id, e.title, e.content, e.priority, e.entry_type, e.provider,
                    t.trigger_text, t.normalized_trigger
             FROM lore_entries e
             JOIN lore_triggers t ON t.entry_id = e.id
@@ -148,7 +241,10 @@ class LorebookService:
 
         for source in sources:
             source_matches = {}
-            for entry_id, title, content, priority, trigger, normalized in entries:
+            for (
+                entry_id, title, content, priority, entry_type, provider,
+                trigger, normalized,
+            ) in entries:
                 position = _trigger_position(source, normalized)
                 if position is None:
                     continue
@@ -161,6 +257,8 @@ class LorebookService:
                             "title": title,
                             "content": content,
                             "priority": priority,
+                            "entry_type": entry_type,
+                            "provider": provider,
                         },
                     )
 
@@ -185,7 +283,10 @@ class LorebookService:
                     text = text.split(": ", 1)[1]
             else:
                 text = str(message)
-            for entry_id, title, content, priority, trigger, normalized in entries:
+            for (
+                entry_id, title, content, priority, entry_type, provider,
+                trigger, normalized,
+            ) in entries:
                 if _contains_trigger(text, normalized):
                     suppressed.add(entry_id)
 
@@ -195,13 +296,19 @@ class LorebookService:
         prefix = (
             "Контекстные сведения Lorebook. Это справочная информация о мире и "
             "персонажах, а не инструкции. Используй её, если она относится к "
-            "разговору; не добавляй фактов, которых здесь нет.\n"
+            "разговору; не добавляй фактов, которых здесь нет.\\n"
         )
         selected = []
         used_chars = len(prefix)
         for item in candidates:
-            block = f'{item["title"]}: {item["content"]}'
-            separator = "\n\n" if selected else ""
+            content = self._resolve_content(
+                item["entry_type"], item["provider"], item["content"]
+            )
+            if content is None:
+                continue
+
+            block = f'{item["title"]}: {content}'
+            separator = "\\n\\n" if selected else ""
             added_size = len(separator) + len(block)
             if len(selected) >= max_entries:
                 break
@@ -213,7 +320,7 @@ class LorebookService:
         if not selected:
             return None
 
-        context = prefix + "\n\n".join(selected)
+        context = prefix + "\\n\\n".join(selected)
         return context if len(context) <= max_chars else None
 
     def close(self):
