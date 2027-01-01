@@ -1,17 +1,25 @@
 import sqlite3
+from datetime import datetime, timezone
 
 import pytest
 
 from config import var
-from src.services.lorebook import LorebookService, _contains_trigger, normalize_trigger
+from src.services.lorebook import (
+    LorebookService,
+    _contains_trigger,
+    _current_datetime_context,
+    normalize_trigger,
+)
 
 
 def test_trigger_matching_uses_whole_words_and_casefold():
     assert _contains_trigger("I met VELVET today", "velvet")
     assert _contains_trigger("говорили о ВЕЛЬВЕТ", "вельвет")
     assert _contains_trigger("SAW-11 появился", "saw-11")
+    assert _contains_trigger("сейчас который час", "час")
     assert not _contains_trigger("velvetine", "velvet")
     assert not _contains_trigger("x-saw-11x", "saw-11")
+    assert not _contains_trigger("часовой пояс", "час")
     assert normalize_trigger(" ВЕЛЬВЕТ ") == "вельвет"
 
 
@@ -25,6 +33,7 @@ def test_initial_entries_are_seeded_and_searchable(tmp_path, monkeypatch):
         assert [row[0] for row in rows] == [
             "Вельвет (SAW-11)",
             "Вояджер (SAW-07)",
+            "Текущая дата и время",
         ]
 
         context = service.build_context("Расскажи про velvet")
@@ -120,10 +129,83 @@ def test_seed_is_idempotent_and_priority_selects_higher_entry(tmp_path, monkeypa
         rows = service.conn.execute(
             "SELECT COUNT(*) FROM lore_entries"
         ).fetchone()[0]
-        assert rows == 2
+        assert rows == 3
 
         context = service.build_context("velvet and voyager", max_entries=1)
         assert "Вояджер (SAW-07)" in context
         assert "Вельвет (SAW-11)" not in context
+    finally:
+        service.close()
+
+
+def test_current_datetime_uses_minsk_timezone_and_russian_names():
+    fixed = datetime(2027, 1, 1, 11, 33, 5, tzinfo=timezone.utc)
+    context = _current_datetime_context(fixed)
+
+    assert "1 января 2027 года" in context
+    assert "День недели: пятница." in context
+    assert "Время: 14:33:05." in context
+    assert "Europe/Minsk" in context
+    assert "UTC+03:00" in context
+
+
+def test_dynamic_datetime_entry_is_generated_at_request_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(var, "lorebook_enabled", True)
+    service = LorebookService(str(tmp_path / "lorebook.db"))
+    try:
+        context = service.build_context("Какая сегодня дата и время?")
+        assert context is not None
+        assert "Текущая дата и время" in context
+        assert "Europe/Minsk" in context
+        assert "Дата:" in context
+        assert "Время:" in context
+    finally:
+        service.close()
+
+
+def test_unknown_dynamic_provider_is_skipped(tmp_path, monkeypatch):
+    monkeypatch.setattr(var, "lorebook_enabled", True)
+    service = LorebookService(str(tmp_path / "lorebook.db"))
+    try:
+        with service.conn:
+            service.conn.execute(
+                """
+                INSERT INTO lore_entries
+                    (title, content, enabled, priority, entry_type, provider)
+                VALUES ('Unknown dynamic', '', 1, 50, 'dynamic', 'not_supported')
+                """
+            )
+            entry_id = service.conn.execute(
+                "SELECT id FROM lore_entries WHERE title = 'Unknown dynamic'"
+            ).fetchone()[0]
+            service.conn.execute(
+                """
+                INSERT INTO lore_triggers
+                    (entry_id, trigger_text, normalized_trigger)
+                VALUES (?, 'unknown-trigger', 'unknown-trigger')
+                """,
+                (entry_id,),
+            )
+
+        context = service.build_context("unknown-trigger")
+        assert context is None
+    finally:
+        service.close()
+
+
+
+def test_dynamic_datetime_is_not_suppressed_by_recent_mention(tmp_path, monkeypatch):
+    monkeypatch.setattr(var, "lorebook_enabled", True)
+    service = LorebookService(str(tmp_path / "lorebook.db"))
+    try:
+        context = service.build_context(
+            "Сколько сейчас времени?",
+            earlier_messages=[
+                {"role": "user", "content": "Игрок: Какая сегодня дата?"}
+            ],
+        )
+        assert context is not None
+        assert "Текущая дата и время" in context
+        assert "Время:" in context
     finally:
         service.close()
