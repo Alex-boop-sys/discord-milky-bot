@@ -287,7 +287,9 @@ class LorebookService:
                 entry_id, title, content, priority, entry_type, provider,
                 trigger, normalized,
             ) in entries:
-                if _contains_trigger(text, normalized):
+                # Динамические данные (например, текущее время) не подавляем:
+                # при каждом подходящем запросе они должны формироваться заново.
+                if entry_type == "static" and _contains_trigger(text, normalized):
                     suppressed.add(entry_id)
 
         candidates = [item for item in candidates if item["id"] not in suppressed]
