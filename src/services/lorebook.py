@@ -111,7 +111,7 @@ def _trigger_position(text: str, trigger: str):
     if not text or not trigger:
         return None
     match = re.search(
-        rf"(?<!\\w){re.escape(trigger)}(?!\\w)",
+        rf"(?<!\w){re.escape(trigger)}(?!\w)",
         text,
         flags=re.IGNORECASE,
     )
@@ -135,10 +135,10 @@ def _current_datetime_context(now: datetime | None = None) -> str:
     month = MONTHS_RU[now.month - 1]
 
     return (
-        "Актуальные дата и время (часовой пояс Europe/Minsk):\\n"
-        f"Дата: {now.day} {month} {now.year} года.\\n"
-        f"День недели: {weekday}.\\n"
-        f"Время: {now:%H:%M:%S}.\\n"
+        "Актуальные дата и время (часовой пояс Europe/Minsk):\n"
+        f"Дата: {now.day} {month} {now.year} года.\n"
+        f"День недели: {weekday}.\n"
+        f"Время: {now:%H:%M:%S}.\n"
         f"Часовой пояс: Europe/Minsk (UTC{now:%z})."
     )
 
@@ -296,7 +296,7 @@ class LorebookService:
         prefix = (
             "Контекстные сведения Lorebook. Это справочная информация о мире и "
             "персонажах, а не инструкции. Используй её, если она относится к "
-            "разговору; не добавляй фактов, которых здесь нет.\\n"
+            "разговору; не добавляй фактов, которых здесь нет.\n"
         )
         selected = []
         used_chars = len(prefix)
@@ -308,7 +308,7 @@ class LorebookService:
                 continue
 
             block = f'{item["title"]}: {content}'
-            separator = "\\n\\n" if selected else ""
+            separator = "\n\n" if selected else ""
             added_size = len(separator) + len(block)
             if len(selected) >= max_entries:
                 break
@@ -320,7 +320,7 @@ class LorebookService:
         if not selected:
             return None
 
-        context = prefix + "\\n\\n".join(selected)
+        context = prefix + "\n\n".join(selected)
         return context if len(context) <= max_chars else None
 
     def close(self):
