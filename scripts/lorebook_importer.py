@@ -1,4 +1,4 @@
-"""Импорт записей из lorebook.txt в соседнюю базу lorebook.db."""
+"""Импорт записей из scripts/lorebook.txt в базу data/lorebook.db."""
 
 import logging
 import sqlite3
@@ -21,7 +21,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[
-        logging.FileHandler(BASE_DIR / LOG_FILENAME, encoding="utf-8"),
+        logging.FileHandler(LOG_FILENAME, encoding="utf-8"),
         logging.StreamHandler(sys.stdout),
     ],
 )
@@ -254,21 +254,15 @@ def import_records(conn: sqlite3.Connection, records: list[dict]):
 def main():
     conn = None
     try:
-        # Поддерживаем оба варианта: база рядом со скриптом либо
-        # стандартное расположение базы Milky в папке data/.
-        local_db_path = BASE_DIR / DB_FILENAME
-        project_db_path = BASE_DIR / "data" / DB_FILENAME
-        db_path = local_db_path if local_db_path.is_file() else project_db_path
-        txt_path = BASE_DIR / TXT_FILENAME
+        db_path = DB_FILENAME
+        txt_path = TXT_FILENAME
 
         if not db_path.is_file():
-            raise ImportError(
-                f"Не найден файл базы: {local_db_path} или {project_db_path}"
-            )
+            raise ImportError(f"Не найден файл базы: {db_path}")
         if not txt_path.is_file():
-            raise ImportError(f"Не найден файл данных: {TXT_FILENAME}")
+            raise ImportError(f"Не найден файл данных: {txt_path}")
 
-        logger.info("Чтение %s", TXT_FILENAME)
+        logger.info("Чтение %s", txt_path)
         records = read_records(txt_path)
         logger.info("Найдено записей: %s", len(records))
 
