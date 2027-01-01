@@ -191,3 +191,21 @@ def test_unknown_dynamic_provider_is_skipped(tmp_path, monkeypatch):
         assert context is None
     finally:
         service.close()
+
+
+
+def test_dynamic_datetime_is_not_suppressed_by_recent_mention(tmp_path, monkeypatch):
+    monkeypatch.setattr(var, "lorebook_enabled", True)
+    service = LorebookService(str(tmp_path / "lorebook.db"))
+    try:
+        context = service.build_context(
+            "Сколько сейчас времени?",
+            earlier_messages=[
+                {"role": "user", "content": "Игрок: Какая сегодня дата?"}
+            ],
+        )
+        assert context is not None
+        assert "Текущая дата и время" in context
+        assert "Время:" in context
+    finally:
+        service.close()
