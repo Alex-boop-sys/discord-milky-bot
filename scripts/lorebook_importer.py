@@ -6,11 +6,13 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-
 BASE_DIR = Path(__file__).resolve().parent
-DB_FILENAME = "lorebook.db"
-TXT_FILENAME = "lorebook.txt"
-LOG_FILENAME = "lorebook_import.log"
+PROJECT_DIR = BASE_DIR.parent
+
+DB_FILENAME = PROJECT_DIR / "data" / "lorebook.db"
+TXT_FILENAME = BASE_DIR / "lorebook.txt"
+LOG_FILENAME = BASE_DIR / "lorebook_import.log"
+
 DEFAULT_PRIORITY = 50
 
 SUPPORTED_DYNAMIC_PROVIDERS = {"current_datetime"}
@@ -75,7 +77,7 @@ def read_records(path: Path) -> list[dict]:
                 raise ImportError(
                     f"Строка {line_number}: ожидалось '{prefix}', получено '{line}'."
                 )
-            values[field] = line[len(prefix):].strip()
+            values[field] = line[len(prefix) :].strip()
 
         title = values["Название"]
         content = values["Данные"]
@@ -85,9 +87,7 @@ def read_records(path: Path) -> list[dict]:
         if not title:
             raise ImportError(f"Запись №{number}: пустое название.")
         if entry_type not in {"static", "dynamic"}:
-            raise ImportError(
-                f"Запись '{title}': неизвестный тип '{entry_type}'."
-            )
+            raise ImportError(f"Запись '{title}': неизвестный тип '{entry_type}'.")
         if entry_type == "static" and not content:
             raise ImportError(f"Запись '{title}': пустые данные для static.")
         if entry_type == "static" and provider:
@@ -114,9 +114,7 @@ def read_records(path: Path) -> list[dict]:
         for raw in values["Триггеры"].split(","):
             trigger = raw.strip()
             if not trigger:
-                raise ImportError(
-                    f"Запись '{title}': обнаружен пустой триггер."
-                )
+                raise ImportError(f"Запись '{title}': обнаружен пустой триггер.")
             normalized = normalize_trigger(trigger)
             if normalized in seen_triggers:
                 raise ImportError(
@@ -126,13 +124,15 @@ def read_records(path: Path) -> list[dict]:
             seen_triggers.add(normalized)
             triggers.append((trigger, normalized))
 
-        records.append({
-            "title": title,
-            "content": content,
-            "entry_type": entry_type,
-            "provider": provider,
-            "triggers": triggers,
-        })
+        records.append(
+            {
+                "title": title,
+                "content": content,
+                "entry_type": entry_type,
+                "provider": provider,
+                "triggers": triggers,
+            }
+        )
 
     return records
 
@@ -140,11 +140,19 @@ def read_records(path: Path) -> list[dict]:
 def check_database(conn: sqlite3.Connection):
     required = {
         "lore_entries": {
-            "id", "title", "content", "enabled", "priority",
-            "entry_type", "provider",
+            "id",
+            "title",
+            "content",
+            "enabled",
+            "priority",
+            "entry_type",
+            "provider",
         },
         "lore_triggers": {
-            "id", "entry_id", "trigger_text", "normalized_trigger",
+            "id",
+            "entry_id",
+            "trigger_text",
+            "normalized_trigger",
         },
     }
 
@@ -156,9 +164,7 @@ def check_database(conn: sqlite3.Connection):
         if not exists:
             raise ImportError(f"В базе отсутствует таблица '{table}'.")
 
-        columns = {
-            row[1] for row in conn.execute(f"PRAGMA table_info({table})")
-        }
+        columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
         missing = expected_columns - columns
         if missing:
             raise ImportError(
@@ -169,26 +175,18 @@ def check_database(conn: sqlite3.Connection):
 
 def check_duplicates(conn: sqlite3.Connection, records: list[dict]):
     titles = {
-        row[0].casefold()
-        for row in conn.execute("SELECT title FROM lore_entries")
+        row[0].casefold() for row in conn.execute("SELECT title FROM lore_entries")
     }
     triggers = {
-        row[0]
-        for row in conn.execute(
-            "SELECT normalized_trigger FROM lore_triggers"
-        )
+        row[0] for row in conn.execute("SELECT normalized_trigger FROM lore_triggers")
     }
 
     for record in records:
         if record["title"].casefold() in titles:
-            raise ImportError(
-                f"Запись '{record['title']}' уже существует в базе."
-            )
+            raise ImportError(f"Запись '{record['title']}' уже существует в базе.")
         for trigger, normalized in record["triggers"]:
             if normalized in triggers:
-                raise ImportError(
-                    f"Триггер '{trigger}' уже существует в базе."
-                )
+                raise ImportError(f"Триггер '{trigger}' уже существует в базе.")
 
 
 def create_backup(db_path: Path):
