@@ -256,11 +256,17 @@ def import_records(conn: sqlite3.Connection, records: list[dict]):
 def main():
     conn = None
     try:
-        db_path = BASE_DIR / DB_FILENAME
+        # Поддерживаем оба варианта: база рядом со скриптом либо
+        # стандартное расположение базы Milky в папке data/.
+        local_db_path = BASE_DIR / DB_FILENAME
+        project_db_path = BASE_DIR / "data" / DB_FILENAME
+        db_path = local_db_path if local_db_path.is_file() else project_db_path
         txt_path = BASE_DIR / TXT_FILENAME
 
         if not db_path.is_file():
-            raise ImportError(f"Не найден файл базы: {DB_FILENAME}")
+            raise ImportError(
+                f"Не найден файл базы: {local_db_path} или {project_db_path}"
+            )
         if not txt_path.is_file():
             raise ImportError(f"Не найден файл данных: {TXT_FILENAME}")
 
