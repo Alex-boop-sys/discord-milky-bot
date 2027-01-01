@@ -133,13 +133,15 @@ def _current_datetime_context(now: datetime | None = None) -> str:
 
     weekday = WEEKDAYS_RU[now.weekday()]
     month = MONTHS_RU[now.month - 1]
+    utc_offset = now.strftime("%z")
+    utc_offset = f"{utc_offset[:3]}:{utc_offset[3:]}"
 
     return (
         "Актуальные дата и время (часовой пояс Europe/Minsk):\n"
         f"Дата: {now.day} {month} {now.year} года.\n"
         f"День недели: {weekday}.\n"
         f"Время: {now:%H:%M:%S}.\n"
-        f"Часовой пояс: Europe/Minsk (UTC{now:%z})."
+        f"Часовой пояс: Europe/Minsk (UTC{utc_offset})."
     )
 
 
