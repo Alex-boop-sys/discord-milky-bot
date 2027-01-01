@@ -259,9 +259,19 @@ src/
     ignore_list.py      список игнорируемых пользователей (data/ignored_users.json)
   utils/                логгер, загрузка JSON и изображений, триггеры, таймер между обращениями
 tests/                  автоматические тесты (helpers.py — общие подделки Discord)
+scripts/                вспомогательные разовые скрипты и файлы для них
+  lorebook_importer.py  импорт записей Lorebook из lorebook.txt
+  lorebook.txt          исходные записи для импорта (если добавлены локально)
+  lorebook_import.log   журнал работы импортёра (создаётся автоматически)
 data/                   базы и состояние (создаётся при запуске, не в git)
+  lorebook.db           база Lorebook
 logs/                   логи (создаётся при запуске, не в git)
 ```
+
+Импорт записей Lorebook запускается из корня проекта командой
+`uv run python scripts/lorebook_importer.py`. Скрипт читает
+`scripts/lorebook.txt` и добавляет записи в `data/lorebook.db`,
+предварительно создавая резервную копию базы.
 
 ## База данных
 
